@@ -38,7 +38,7 @@ const crowdDataSchema = new mongoose.Schema(
     },
     dataSource: {
       type: String,
-      default: "Historical sample & tourism observations",
+      default: "Historical samples & tourism observation",
       trim: true,
     },
   },
@@ -47,7 +47,6 @@ const crowdDataSchema = new mongoose.Schema(
   }
 );
 
-// Compound index for querying crowd by destination, month and dayType
 crowdDataSchema.index({ destinationId: 1, month: 1, dayType: 1 });
 
 module.exports = mongoose.model("CrowdData", crowdDataSchema);
