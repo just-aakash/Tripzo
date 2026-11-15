@@ -24,7 +24,7 @@ const generatePlan = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "All planning details are required.",
+        message: "Planning details are required.",
       });
     }
 
@@ -68,7 +68,7 @@ const generatePlan = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Unable to generate travel plan.",
+      message: "Unable to generate plan.",
     });
   }
 };
