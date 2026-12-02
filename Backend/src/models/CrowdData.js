@@ -38,7 +38,7 @@ const crowdDataSchema = new mongoose.Schema(
     },
     dataSource: {
       type: String,
-      default: "Historical sample & tourism observations",
+      default: "Historical sample & observations",
       trim: true,
     },
   },

@@ -22,7 +22,7 @@ const getCrowdByDestinationId = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: error.message || "Unable to fetch crowd estimation.",
+      message: error.message || "Unable to fetch.",
     });
   }
 };
