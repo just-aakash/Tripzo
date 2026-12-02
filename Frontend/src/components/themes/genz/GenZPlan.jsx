@@ -22,6 +22,31 @@ import PlannerDestinationSearch from "../../PlannerDestinationSearch";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
+// Get today's date in local YYYY-MM-DD format.
+const getTodayDate = () => {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+// Format the selected travel date for display.
+const formatTravelDate = (date) => {
+  if (!date) return "Not selected";
+
+  return new Date(`${date}T00:00:00`).toLocaleDateString(
+    "en-IN",
+    {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }
+  );
+};
+
 const interests = [
   {
     id: "culture",
@@ -126,6 +151,9 @@ export default function GenZPlan() {
 
   const [days, setDays] = useState(3);
 
+  // NEW: Travel start date
+  const [startDate, setStartDate] = useState(getTodayDate);
+
   const [budget, setBudget] =
     useState("comfortable");
 
@@ -156,8 +184,8 @@ export default function GenZPlan() {
     setSelectedInterests((current) =>
       current.includes(id)
         ? current.filter(
-            (item) => item !== id
-          )
+          (item) => item !== id
+        )
         : [...current, id]
     );
 
@@ -174,6 +202,18 @@ export default function GenZPlan() {
     selectedDestination
   ) => {
     setDestination(selectedDestination);
+
+    setGenerated(false);
+    setPlan(null);
+    setError("");
+  };
+
+  // ---------------------------------------------------------
+  // TRAVEL DATE SELECTION
+  // ---------------------------------------------------------
+
+  const handleDateChange = (event) => {
+    setStartDate(event.target.value);
 
     setGenerated(false);
     setPlan(null);
@@ -211,6 +251,24 @@ export default function GenZPlan() {
       return;
     }
 
+    // Make sure a travel date is selected.
+    if (!startDate) {
+      setError(
+        "Please select your travel start date."
+      );
+
+      return;
+    }
+
+    // Prevent past travel dates.
+    if (startDate < getTodayDate()) {
+      setError(
+        "Your travel start date cannot be in the past."
+      );
+
+      return;
+    }
+
     try {
       setLoading(true);
 
@@ -229,6 +287,9 @@ export default function GenZPlan() {
               destination._id,
 
             days: Number(days),
+
+            // NEW: Send travel date to backend
+            startDate,
 
             budget,
 
@@ -250,7 +311,7 @@ export default function GenZPlan() {
       if (!response.ok) {
         throw new Error(
           data.message ||
-            "Unable to generate travel plan."
+          "Unable to generate travel plan."
         );
       }
 
@@ -258,7 +319,7 @@ export default function GenZPlan() {
       if (!data.success) {
         throw new Error(
           data.message ||
-            "Unable to generate travel plan."
+          "Unable to generate travel plan."
         );
       }
 
@@ -286,7 +347,7 @@ export default function GenZPlan() {
 
       setError(
         error.message ||
-          "Something went wrong while generating your plan."
+        "Something went wrong while generating your plan."
       );
     } finally {
       setLoading(false);
@@ -402,6 +463,36 @@ export default function GenZPlan() {
 
               </div>
 
+              {/* NEW: TRAVEL START DATE */}
+
+              <div className="mb-8">
+
+                <label
+                  htmlFor="genz-start-date"
+                  className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/40"
+                >
+
+                  <CalendarDays size={14} />
+
+                  When does your trip start?
+
+                </label>
+
+                <input
+                  id="genz-start-date"
+                  type="date"
+                  value={startDate}
+                  min={getTodayDate()}
+                  onChange={handleDateChange}
+                  className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-4 text-sm font-medium text-white outline-none transition-all [color-scheme:dark] focus:border-fuchsia-400/50 focus:ring-1 focus:ring-fuchsia-400/30"
+                />
+
+                <p className="mt-2 text-xs text-white/30">
+                  Choose the date you plan to begin your journey.
+                </p>
+
+              </div>
+
               {/* Error */}
 
               {error && (
@@ -440,11 +531,10 @@ export default function GenZPlan() {
                             setGenerated(false);
                             setPlan(null);
                           }}
-                          className={`rounded-xl px-3 py-4 text-sm font-bold transition-all ${
-                            active
+                          className={`rounded-xl px-3 py-4 text-sm font-bold transition-all ${active
                               ? "bg-gradient-to-r from-fuchsia-500/30 to-purple-500/30 text-white ring-1 ring-fuchsia-400/40"
                               : "bg-white/[0.04] text-white/40 hover:bg-white/[0.08] hover:text-white"
-                          }`}
+                            }`}
                         >
                           {value}{" "}
                           {value === 1
@@ -495,11 +585,10 @@ export default function GenZPlan() {
                             setGenerated(false);
                             setPlan(null);
                           }}
-                          className={`rounded-xl border px-4 py-4 text-left transition-all ${
-                            active
+                          className={`rounded-xl border px-4 py-4 text-left transition-all ${active
                               ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-200"
                               : "border-white/10 bg-white/[0.03] text-white/45 hover:bg-white/[0.07]"
-                          }`}
+                            }`}
                         >
 
                           <div className="text-sm font-bold">
@@ -628,11 +717,10 @@ export default function GenZPlan() {
                               interest.id
                             )
                           }
-                          className={`relative flex min-h-24 flex-col justify-between rounded-2xl border p-4 text-left transition-all ${
-                            active
+                          className={`relative flex min-h-24 flex-col justify-between rounded-2xl border p-4 text-left transition-all ${active
                               ? "border-fuchsia-400/40 bg-fuchsia-400/10"
                               : "border-white/10 bg-white/[0.025] hover:bg-white/[0.07]"
-                          }`}
+                            }`}
                         >
 
                           {active && (
@@ -653,11 +741,10 @@ export default function GenZPlan() {
                           />
 
                           <span
-                            className={`mt-4 text-xs font-medium ${
-                              active
+                            className={`mt-4 text-xs font-medium ${active
                                 ? "text-white"
                                 : "text-white/45"
-                            }`}
+                              }`}
                           >
                             {interest.label}
                           </span>
@@ -717,11 +804,10 @@ export default function GenZPlan() {
                           setGenerated(false);
                           setPlan(null);
                         }}
-                        className={`relative w-full overflow-hidden rounded-2xl border p-5 text-left transition-all ${
-                          active
+                        className={`relative w-full overflow-hidden rounded-2xl border p-5 text-left transition-all ${active
                             ? "border-purple-400/40 bg-gradient-to-r from-purple-500/15 to-fuchsia-500/10"
                             : "border-white/10 bg-white/[0.025] hover:bg-white/[0.06]"
-                        }`}
+                          }`}
                       >
 
                         <div className="flex items-start justify-between gap-4">
@@ -762,11 +848,10 @@ export default function GenZPlan() {
               <button
                 type="submit"
                 disabled={loading}
-                className={`group mt-8 flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-fuchsia-500 via-purple-500 to-cyan-500 px-6 py-5 text-sm font-bold text-white shadow-xl shadow-purple-500/10 transition-all ${
-                  loading
+                className={`group mt-8 flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-fuchsia-500 via-purple-500 to-cyan-500 px-6 py-5 text-sm font-bold text-white shadow-xl shadow-purple-500/10 transition-all ${loading
                     ? "cursor-not-allowed opacity-70"
                     : "hover:scale-[1.01]"
-                }`}
+                  }`}
               >
 
                 {loading ? (
@@ -835,6 +920,8 @@ export default function GenZPlan() {
               </p>
 
               <p className="mt-3 text-xs text-white/35">
+                Starts: {formatTravelDate(plan.preferences?.startDate || startDate)}
+                {" · "}
                 {plan.preferences?.travellers} traveller(s)
                 {" · "}
                 {plan.preferences?.travelStyle}
