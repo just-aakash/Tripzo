@@ -8,10 +8,6 @@ const {
   getNearbyPlaces,
 } = require("../services/placesService");
 
-const {
-  calculateTripBudget,
-} = require("../services/costService");
-
 const generatePlan = async (req, res) => {
   try {
     const {
@@ -43,11 +39,7 @@ const generatePlan = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-<<<<<<< Updated upstream
-        message: "Planning details are required.",
-=======
         message: "Please provide valid travel planning details.",
->>>>>>> Stashed changes
       });
     }
 
@@ -84,75 +76,75 @@ const generatePlan = async (req, res) => {
     };
 
     // ---------------------------------------
-       // 4. Fetch and optimize nearby places
-       // ---------------------------------------
+    // 4. Fetch and optimize nearby places
+    // ---------------------------------------
 
-       let nearbyPlaces = [];
-       let aiNearbyPlaces = [];
+    let nearbyPlaces = [];
+    let aiNearbyPlaces = [];
 
-       const latitude = Number(destination.latitude);
-       const longitude = Number(destination.longitude);
+    const latitude = Number(destination.latitude);
+    const longitude = Number(destination.longitude);
 
-       if (
-         Number.isFinite(latitude) &&
-         Number.isFinite(longitude)
-       ) {
-         try {
-           // Fetch all nearby places from OpenStreetMap
-           nearbyPlaces = await getNearbyPlaces(
-             latitude,
-             longitude,
-             5000
-           );
+    if (
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude)
+    ) {
+      try {
+        // Fetch all nearby places from OpenStreetMap
+        nearbyPlaces = await getNearbyPlaces(
+          latitude,
+          longitude,
+          5000
+        );
 
-           // Keep complete data for backend calculations
-           console.log(
-             "Total nearby places received:",
-             nearbyPlaces.length
-           );
+        // Keep complete data for backend use
+        console.log(
+          "Total nearby places received:",
+          nearbyPlaces.length
+        );
 
-           // Prioritize tourist attractions and restaurants
-           const relevantPlaces = nearbyPlaces.filter(
-             (place) =>
-               ["attraction", "museum", "viewpoint", "restaurant"].includes(
-                 place.type
-               )
-           );
+        // Prioritize tourist attractions and restaurants
+        const relevantPlaces = nearbyPlaces.filter(
+          (place) =>
+            ["attraction", "museum", "viewpoint", "restaurant"].includes(
+              place.type
+            )
+        );
 
-           // Limit the number of places sent to Gemini
-           aiNearbyPlaces = relevantPlaces
-             .slice(0, 15)
-             .map((place) => ({
-               id: place.id,
-               name: place.name,
-               type: place.type,
-               category: place.category,
-               latitude: place.latitude,
-               longitude: place.longitude,
-               distance: place.distance,
-               openingHours: place.openingHours || "",
-               fee: place.fee,
-               price: place.price,
-             }));
+        // Limit the number of places sent to Gemini
+        aiNearbyPlaces = relevantPlaces
+          .slice(0, 15)
+          .map((place) => ({
+            id: place.id,
+            name: place.name,
+            type: place.type,
+            category: place.category,
+            latitude: place.latitude,
+            longitude: place.longitude,
+            distance: place.distance,
+            openingHours: place.openingHours || "",
+            fee: place.fee,
+            price: place.price,
+          }));
 
-           console.log(
-             "Places sent to Gemini:",
-             aiNearbyPlaces.length
-           );
+        console.log(
+          "Places sent to Gemini:",
+          aiNearbyPlaces.length
+        );
 
-         } catch (placesError) {
-           console.error(
-             "Nearby places could not be fetched:",
-             placesError.message
-           );
+      } catch (placesError) {
+        console.error(
+          "Nearby places could not be fetched:",
+          placesError.message
+        );
 
-           nearbyPlaces = [];
-           aiNearbyPlaces = [];
-         }
-       }
+        nearbyPlaces = [];
+        aiNearbyPlaces = [];
+      }
+    }
 
     // ---------------------------------------
-    // 5. Generate itinerary using Gemini
+    // 5. Generate itinerary AND budget using Gemini
     // ---------------------------------------
 
     const aiItinerary = await generateItinerary({
@@ -172,35 +164,7 @@ const generatePlan = async (req, res) => {
     });
 
     // ---------------------------------------
-    // 6. Calculate budget using backend service
-    // ---------------------------------------
-
-    const tripBudget = calculateTripBudget({
-      destination,
-      nearbyPlaces,
-      days: numberOfDays,
-      travellers: numberOfTravellers,
-    });
-
-    const budgetBreakdown = {
-      available: tripBudget.daily.available,
-
-      accommodation: tripBudget.daily.accommodation,
-      food: tripBudget.daily.food,
-      transport: tripBudget.daily.transport,
-      attractions: tripBudget.daily.attractions,
-      miscellaneous: tripBudget.daily.miscellaneous,
-
-      daily: tripBudget.daily.daily,
-      trip: tripBudget.trip,
-
-      currency: tripBudget.currency,
-      confidence: tripBudget.confidence,
-      methodology: tripBudget.daily.methodology,
-    };
-
-    // ---------------------------------------
-    // 7. Build final response
+    // 6. Build final response
     // ---------------------------------------
 
     const plan = {
@@ -228,7 +192,8 @@ const generatePlan = async (req, res) => {
         ? aiItinerary.travelTips
         : [],
 
-      budgetBreakdown,
+      // Budget is now generated by Gemini
+      budgetEstimate: aiItinerary.budgetEstimate,
 
       rulesApplied: Array.isArray(aiItinerary.rulesApplied)
         ? aiItinerary.rulesApplied
@@ -238,7 +203,7 @@ const generatePlan = async (req, res) => {
 
       generatedAt: new Date().toISOString(),
 
-      message: "Your AI travel itinerary was generated successfully.",
+      message: "Your AI travel itinerary and budget estimate were generated successfully.",
     };
 
     return res.status(200).json({
@@ -251,15 +216,11 @@ const generatePlan = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-<<<<<<< Updated upstream
-      message: "Unable to generate plan.",
-=======
       message: "Unable to generate your AI travel itinerary.",
       error:
         process.env.NODE_ENV === "development"
           ? error.message
           : undefined,
->>>>>>> Stashed changes
     });
   }
 };
