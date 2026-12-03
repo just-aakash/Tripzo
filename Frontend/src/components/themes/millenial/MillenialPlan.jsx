@@ -75,14 +75,37 @@ const travelStyles = [
   },
 ];
 
-
+// Format Gemini budget values
 const formatBudgetValue = (value, currency = "INR") => {
   if (value === null || value === undefined || value === "") {
     return "Not available";
   }
 
+  const symbol = currency === "INR" ? "₹" : `${currency} `;
+
+  const formatNumber = (amount) =>
+    typeof amount === "number" && Number.isFinite(amount)
+      ? `${symbol}${amount.toLocaleString("en-IN")}`
+      : "Not available";
+
   if (typeof value === "number") {
-    return `${currency === "INR" ? "₹" : `${currency} `}${value.toLocaleString("en-IN")}`;
+    return formatNumber(value);
+  }
+
+  if (typeof value === "object") {
+    const minimum = formatNumber(value.minimum);
+    const typical = formatNumber(value.typical);
+    const maximum = formatNumber(value.maximum);
+
+    if (
+      minimum === "Not available" &&
+      typical === "Not available" &&
+      maximum === "Not available"
+    ) {
+      return "Not available";
+    }
+
+    return `Typical: ${typical} (Range: ${minimum} – ${maximum})`;
   }
 
   return String(value);
@@ -889,55 +912,93 @@ export default function MillenialPlan() {
               ))}
             </div>
 
-            {/* Backend budget estimate */}
-            {plan.budgetBreakdown && (
+            {/* AI-generated budget estimate */}
+            {plan.budgetEstimate && (
               <section className="mt-10 border border-[#d8d0c2] bg-[#e9e3d5] p-6 sm:p-8">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#81745d]">
-                  Estimated trip cost
+                  AI-generated trip cost estimate
                 </p>
+
                 <h3 className="mt-2 font-serif text-3xl text-[#29362e]">
                   {formatBudgetValue(
-                    plan.budgetBreakdown.trip,
-                    plan.budgetBreakdown.currency
+                    plan.budgetEstimate.total,
+                    plan.budgetEstimate.currency
                   )}
                 </h3>
+
                 <p className="mt-1 text-xs text-[#7b8179]">
-                  Estimated total for {plan.preferences?.travellers || travellers} traveller(s)
+                  Typical total for {plan.preferences?.travellers || travellers} traveller(s)
+                  {" · "}
+                  {plan.preferences?.days || days} day(s)
                 </p>
 
                 <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {budgetItems.map(([label, key]) => (
-                    <div key={key} className="border border-[#d5cdbf] bg-[#faf8f2] p-4">
-                      <p className="text-xs text-[#81867f]">{label}</p>
+                    <div
+                      key={key}
+                      className="border border-[#d5cdbf] bg-[#faf8f2] p-4"
+                    >
+                      <p className="text-xs text-[#81867f]">
+                        {label}
+                      </p>
+
                       <p className="mt-2 font-serif text-lg text-[#344139]">
                         {formatBudgetValue(
-                          plan.budgetBreakdown[key],
-                          plan.budgetBreakdown.currency
+                          plan.budgetEstimate.breakdown?.[key],
+                          plan.budgetEstimate.currency
                         )}
                       </p>
                     </div>
                   ))}
+
                   <div className="border border-[#cfc5b3] bg-[#f5f1e8] p-4">
-                    <p className="text-xs text-[#81745d]">Estimated per day</p>
+                    <p className="text-xs text-[#81745d]">
+                      Daily estimate
+                    </p>
+
                     <p className="mt-2 font-serif text-lg text-[#344139]">
                       {formatBudgetValue(
-                        plan.budgetBreakdown.daily,
-                        plan.budgetBreakdown.currency
+                        plan.budgetEstimate.daily,
+                        plan.budgetEstimate.currency
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="border border-[#d5cdbf] bg-[#faf8f2] p-4">
+                    <p className="text-xs text-[#81867f]">
+                      Per person · total trip
+                    </p>
+
+                    <p className="mt-2 font-serif text-lg text-[#344139]">
+                      {formatBudgetValue(
+                        plan.budgetEstimate.perPerson,
+                        plan.budgetEstimate.currency
                       )}
                     </p>
                   </div>
                 </div>
 
-                {plan.budgetBreakdown.methodology && (
-                  <p className="mt-4 text-xs leading-6 text-[#71776f]">
-                    {plan.budgetBreakdown.methodology}
-                  </p>
-                )}
-                {plan.budgetBreakdown.confidence && (
-                  <p className="mt-2 text-xs text-[#81867f]">
-                    Estimate confidence: {String(plan.budgetBreakdown.confidence)}
-                  </p>
-                )}
+                {Array.isArray(plan.budgetEstimate.assumptions) &&
+                  plan.budgetEstimate.assumptions.length > 0 && (
+                    <div className="mt-5">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#81745d]">
+                        Budget assumptions
+                      </p>
+
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-6 text-[#697169]">
+                        {plan.budgetEstimate.assumptions.map(
+                          (item, index) => (
+                            <li key={index}>{item}</li>
+                          )
+                        )}
+                      </ul>
+                    </div>
+                  )}
+
+                <p className="mt-4 text-xs text-[#81867f]">
+                  AI-generated indicative estimate, not a live quotation.
+                  Confidence: {plan.budgetEstimate.confidence || "not specified"}.
+                </p>
               </section>
             )}
 

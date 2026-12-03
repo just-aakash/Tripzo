@@ -1,4 +1,3 @@
-
 let geminiClient = null;
 
 // Initialize Gemini only when required
@@ -66,7 +65,7 @@ const generateWithRetry = async (ai, model, prompt) => {
   }
 };
 
-// Generate an AI travel itinerary
+// Generate an AI travel itinerary and budget
 const generateItinerary = async ({
   destination,
   preferences,
@@ -80,10 +79,9 @@ const generateItinerary = async ({
   console.log("Primary Gemini model:", model);
 
   const prompt = `
-You are TravelMate AI, an intelligent travel itinerary
-planner for tourists visiting destinations in India.
+You are TravelMate AI, an intelligent travel planner for tourists visiting destinations in India.
 
-Create a practical, personalised travel itinerary.
+Generate a practical, personalised travel itinerary AND an indicative trip budget in one response.
 
 DESTINATION:
 ${JSON.stringify(destination, null, 2)}
@@ -94,23 +92,34 @@ ${JSON.stringify(preferences, null, 2)}
 AVAILABLE NEARBY PLACES FROM OPENSTREETMAP:
 ${JSON.stringify(nearbyPlaces, null, 2)}
 
-IMPORTANT RULES:
+ITINERARY RULES:
 
 1. Create exactly ${preferences.days} days.
-2. Personalise the itinerary using the traveller's budget,
-   interests, travel style and group size.
-3. Arrange activities in a sensible geographical and
-   chronological order.
+2. Personalise the itinerary using the traveller's budget, interests, travel style and group size.
+3. Arrange activities in a sensible geographical and chronological order.
 4. Prefer the supplied nearby places when relevant.
-5. Do not invent coordinates, addresses, opening hours
-   or exact ticket prices.
-6. If suggesting a place not present in the supplied
-   nearby places, identify it as an AI suggestion.
+5. Do not invent coordinates, addresses, opening hours or exact ticket prices.
+6. If suggesting a place not present in the supplied nearby places, identify it as an AI suggestion.
 7. Include realistic visit durations and suggested times.
 8. Avoid scheduling too many activities in one day.
-9. Include practical travel tips.
-10. Do not calculate or invent the final trip budget.
-    TravelMate's backend handles budget estimates separately.
+9. Include practical travel tips and planning decisions.
+
+BUDGET RULES:
+
+1. Generate an approximate budget for the WHOLE GROUP for the COMPLETE trip, in INR.
+2. Use the destination, trip length, number of travellers, selected budget, travel style and planned itinerary.
+3. Give minimum, typical and maximum estimates for total, perPerson and daily.
+4. Give minimum, typical and maximum estimates for accommodation, food, transport, attractions and miscellaneous.
+5. All total and breakdown amounts must cover the WHOLE GROUP, not one traveller.
+6. perPerson must be the corresponding total divided by the number of travellers.
+7. daily must be the whole-group daily cost (total divided by number of days).
+8. Keep arithmetic internally consistent: breakdown typical values should approximately add up to total.typical. Do the same for minimum and maximum.
+9. Per-person and daily figures should agree with the totals.
+10. Use reasonable destination-specific assumptions.
+11. Do not claim estimates are live, verified or exact prices.
+12. Do not invent precise vendor quotations.
+13. If information is uncertain, provide a sensible range and explain assumptions.
+14. Confidence must be "low", "moderate" or "high".
 
 RETURN ONLY VALID JSON.
 
@@ -142,7 +151,56 @@ Use exactly this structure:
   ],
   "rulesApplied": [
     "Explanation of a planning decision"
-  ]
+  ],
+  "budgetEstimate": {
+    "currency": "INR",
+    "total": {
+      "minimum": 0,
+      "typical": 0,
+      "maximum": 0
+    },
+    "perPerson": {
+      "minimum": 0,
+      "typical": 0,
+      "maximum": 0
+    },
+    "daily": {
+      "minimum": 0,
+      "typical": 0,
+      "maximum": 0
+    },
+    "breakdown": {
+      "accommodation": {
+        "minimum": 0,
+        "typical": 0,
+        "maximum": 0
+      },
+      "food": {
+        "minimum": 0,
+        "typical": 0,
+        "maximum": 0
+      },
+      "transport": {
+        "minimum": 0,
+        "typical": 0,
+        "maximum": 0
+      },
+      "attractions": {
+        "minimum": 0,
+        "typical": 0,
+        "maximum": 0
+      },
+      "miscellaneous": {
+        "minimum": 0,
+        "typical": 0,
+        "maximum": 0
+      }
+    },
+    "assumptions": [
+      "Budget assumption"
+    ],
+    "confidence": "moderate"
+  }
 }
 
 Allowed crowdLevel values: low, medium, high.
@@ -192,15 +250,26 @@ Allowed source values: nearby_data, ai_suggestion.
     itinerary = JSON.parse(responseText);
   } catch (error) {
     console.error("Gemini JSON parsing failed:", responseText);
+
     throw new Error("Gemini returned an invalid itinerary format.");
   }
 
+  // Preserve original day-count validation
   if (
     !itinerary ||
     !Array.isArray(itinerary.days) ||
     itinerary.days.length !== Number(preferences.days)
   ) {
     throw new Error("Gemini returned an incomplete itinerary.");
+  }
+
+  // Validate Gemini budget response
+  if (
+    !itinerary.budgetEstimate ||
+    !itinerary.budgetEstimate.total ||
+    !itinerary.budgetEstimate.breakdown
+  ) {
+    throw new Error("Gemini returned an incomplete budget estimate.");
   }
 
   return itinerary;
