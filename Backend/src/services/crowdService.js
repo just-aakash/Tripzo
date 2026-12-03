@@ -39,7 +39,7 @@ const getCrowdEstimation = async (destinationIdentifier) => {
   }
 
   if (!destination) {
-    throw new Error("Destination not found");
+    throw new Error("Not Found");
   }
 
   const now = new Date();

@@ -30,7 +30,7 @@ const DESTINATION_STOPS = {
       time: "11:30 AM",
       crowd: "Moderate",
       baseCost: 300,
-      notes: "UNESCO World Heritage site with panoramic red sandstone ramparts.",
+      notes: "UNESCO World Heritage site with panoramic red sandstone rampart.",
       category: "heritage",
     },
     {
@@ -51,7 +51,7 @@ const DESTINATION_STOPS = {
       crowd: "Moderate",
       baseCost: 100,
       notes: "Famous historic old quarter market for marble inlay artifacts and authentic Petha.",
-      category: "culture",
+      category: "Culture",
     },
     {
       title: "Fatehpur Sikri Imperial Complex",
@@ -185,7 +185,7 @@ const DESTINATION_STOPS = {
       crowd: "High",
       baseCost: 0,
       notes: "Warm evening lights, war memorial flame, and vibrant open gardens.",
-      category: "culture",
+      category: "Culture",
     },
   ],
   goa: [
@@ -227,7 +227,7 @@ const DESTINATION_STOPS = {
       crowd: "High",
       baseCost: 0,
       notes: "Panoramic sunset spot made famous by classic Indian cinema.",
-      category: "photography",
+      category: "Photography",
     },
     {
       title: "Old Goa Heritage Churches (Bom Jesus)",
@@ -237,7 +237,7 @@ const DESTINATION_STOPS = {
       crowd: "Low",
       baseCost: 50,
       notes: "Baroque Catholic architecture and sacred relics of St. Francis Xavier.",
-      category: "culture",
+      category: "Culture",
     },
   ],
   manali: [
@@ -249,7 +249,7 @@ const DESTINATION_STOPS = {
       crowd: "Low",
       baseCost: 50,
       notes: "Ancient pagoda-style wooden temple sheltered inside towering pine woods.",
-      category: "culture",
+      category: "Culture",
     },
     {
       title: "Jogini Waterfall Pine Trail",
@@ -289,7 +289,7 @@ const DESTINATION_STOPS = {
       crowd: "High",
       baseCost: 100,
       notes: "Vibrant mountain market for woolen shawls, dried fruits, and hot tea.",
-      category: "culture",
+      category: "Culture",
     },
   ],
   varanasi: [
@@ -331,7 +331,7 @@ const DESTINATION_STOPS = {
       crowd: "Low",
       baseCost: 150,
       notes: "Ancient site of Buddha's first sermon and the Ashoka Lion Capital.",
-      category: "culture",
+      category: "Culture",
     },
     {
       title: "Ganga Aarti at Dashashwamedh Ghat",
@@ -341,7 +341,7 @@ const DESTINATION_STOPS = {
       crowd: "High",
       baseCost: 100,
       notes: "Electrifying evening lamp ritual with synchronized bells and incense.",
-      category: "culture",
+      category: "Culture",
     },
   ],
 };
@@ -390,7 +390,7 @@ function generateGenericStops(dest, dayIndex, interests) {
       crowd: "Moderate",
       baseCost: 100,
       notes: "Stroll vibrant lanes for handicrafts, photography, and evening tea.",
-      category: "culture",
+      category: "Culture",
     },
   ];
 }

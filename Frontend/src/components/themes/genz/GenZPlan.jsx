@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 
 import {
@@ -21,7 +20,7 @@ import {
 
 import PlannerDestinationSearch from "../../PlannerDestinationSearch";
 
-const API_URL = "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 const interests = [
   {
@@ -77,9 +76,51 @@ const travelStyles = [
   },
 ];
 
-export default function GenZPlan() {
-  const navigate = useNavigate();
+// Format Gemini budget values
+const formatBudgetValue = (value, currency = "INR") => {
+  if (value === null || value === undefined || value === "") {
+    return "Not available";
+  }
 
+  const symbol = currency === "INR" ? "₹" : `${currency} `;
+
+  const formatNumber = (amount) =>
+    typeof amount === "number" && Number.isFinite(amount)
+      ? `${symbol}${amount.toLocaleString("en-IN")}`
+      : "Not available";
+
+  if (typeof value === "number") {
+    return formatNumber(value);
+  }
+
+  if (typeof value === "object") {
+    const minimum = formatNumber(value.minimum);
+    const typical = formatNumber(value.typical);
+    const maximum = formatNumber(value.maximum);
+
+    if (
+      minimum === "Not available" &&
+      typical === "Not available" &&
+      maximum === "Not available"
+    ) {
+      return "Not available";
+    }
+
+    return `Typical: ${typical} (Range: ${minimum} – ${maximum})`;
+  }
+
+  return String(value);
+};
+
+const budgetItems = [
+  ["Accommodation", "accommodation"],
+  ["Food", "food"],
+  ["Transport", "transport"],
+  ["Attractions", "attractions"],
+  ["Miscellaneous", "miscellaneous"],
+];
+
+export default function GenZPlan() {
   const [destination, setDestination] =
     useState(null);
 
@@ -228,25 +269,15 @@ export default function GenZPlan() {
       setPlan(data.plan);
       setGenerated(true);
 
-      // -----------------------------------------------------
-      // OPEN DESTINATION PAGE
-      // -----------------------------------------------------
-      //
-      // We pass the complete destination object through
-      // React Router state so GenZDestination.jsx can use
-      // it immediately without searching for it again.
-      //
-
-      navigate(
-        `/destination/${encodeURIComponent(
-          destination.name
-        )}`,
-        {
-          state: {
-            destination,
-          },
-        }
-      );
+      // Keep the user on the planner and reveal the generated itinerary.
+      setTimeout(() => {
+        document
+          .getElementById("genz-plan-result")
+          ?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+      }, 100);
     } catch (error) {
       console.error(
         "Plan generation error:",
@@ -774,185 +805,254 @@ export default function GenZPlan() {
       </section>
 
       {/* =====================================================
-          TRIP PREVIEW
+          AI-GENERATED ITINERARY
       ===================================================== */}
 
-      {generated &&
-        destination &&
-        plan && (
-          <motion.section
-            id="genz-plan-result"
-            initial={{
-              opacity: 0,
-              y: 35,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            className="relative z-10 px-5 pb-24 sm:px-8 lg:px-16"
-          >
-
-            <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 sm:p-10">
-
-              <div className="mb-8">
-
-                <div className="mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">
-
-                  <Sparkles size={14} />
-
-                  Trip preview
-
-                </div>
-
-                <h2 className="text-3xl font-black sm:text-4xl">
-
-                  Your{" "}
-
-                  <span className="text-fuchsia-400">
-                    {plan.preferences.days}-day
-                  </span>{" "}
-
-                  {plan.destination.name} trip
-
-                </h2>
-
-                <p className="mt-3 text-sm text-white/40">
-
-                  {plan.preferences.travellers}{" "}
-                  {plan.preferences.travellers ===
-                  1
-                    ? "traveller"
-                    : "travellers"}
-
-                  {" · "}
-
-                  {
-                    travelStyles.find(
-                      (item) =>
-                        item.id ===
-                        plan.preferences
-                          .travelStyle
-                    )?.title
-                  }
-
-                  {" · "}
-
-                  {plan.preferences.budget
-                    .charAt(0)
-                    .toUpperCase() +
-                    plan.preferences.budget.slice(
-                      1
-                    )}{" "}
-                  budget
-
-                </p>
-
-                {/* Selected interests */}
-
-                {plan.preferences
-                  .interests?.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-
-                    {plan.preferences.interests.map(
-                      (interestId) => {
-                        const interest =
-                          interests.find(
-                            (item) =>
-                              item.id ===
-                              interestId
-                          );
-
-                        return (
-                          <span
-                            key={interestId}
-                            className="rounded-full border border-fuchsia-400/20 bg-fuchsia-400/10 px-3 py-1.5 text-[10px] uppercase tracking-wider text-fuchsia-300"
-                          >
-                            {interest?.label ||
-                              interestId}
-                          </span>
-                        );
-                      }
-                    )}
-
-                  </div>
-                )}
-
+      {generated && plan && (
+        <motion.section
+          id="genz-plan-result"
+          initial={{ opacity: 0, y: 35 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="relative z-10 px-5 pb-24 sm:px-8 lg:px-16"
+        >
+          <div className="mx-auto max-w-6xl rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 backdrop-blur-xl sm:p-10">
+            <div className="mb-8">
+              <div className="mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">
+                <Sparkles size={14} />
+                Your AI-generated itinerary
               </div>
 
-              {/* Backend confirmation */}
+              <h2 className="text-3xl font-black sm:text-4xl">
+                Your{" "}
+                <span className="text-fuchsia-400">
+                  {plan.preferences?.days}-day
+                </span>{" "}
+                {plan.destination?.name} trip
+              </h2>
 
-              <div className="mb-6 rounded-2xl border border-cyan-400/10 bg-cyan-400/[0.04] p-5">
+              <p className="mt-4 max-w-3xl text-sm leading-7 text-white/55">
+                {plan.summary || "Your personalised travel plan is ready."}
+              </p>
 
-                <div className="flex items-start gap-3">
-
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cyan-400/10 text-cyan-300">
-                    <Check size={17} />
-                  </div>
-
-                  <div>
-
-                    <p className="text-sm font-semibold text-white">
-                      Planning details received
-                    </p>
-
-                    <p className="mt-1 text-xs leading-5 text-white/35">
-                      {plan.message}
-                    </p>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-              {/* Day cards */}
-
-              <div className="grid gap-3 sm:grid-cols-3">
-
-                {Array.from(
-                  {
-                    length:
-                      plan.preferences.days,
-                  },
-                  (_, index) => (
-                    <div
-                      key={index}
-                      className="rounded-2xl border border-white/10 bg-black/20 p-5"
-                    >
-
-                      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/30">
-                        Day {index + 1}
-                      </p>
-
-                      <h3 className="mt-3 font-bold">
-                        {index === 0
-                          ? "Arrival & first impressions"
-                          : index ===
-                            plan.preferences
-                              .days -
-                              1
-                          ? "Last discoveries"
-                          : "Explore & experience"}
-                      </h3>
-
-                      <p className="mt-2 text-xs leading-5 text-white/35">
-                        AI-selected activities
-                        will appear here when
-                        the itinerary generation
-                        engine is connected.
-                      </p>
-
-                    </div>
-                  )
-                )}
-
-              </div>
-
+              <p className="mt-3 text-xs text-white/35">
+                {plan.preferences?.travellers} traveller(s)
+                {" · "}
+                {plan.preferences?.travelStyle}
+                {" · "}
+                {plan.preferences?.budget} budget
+                {" · "}
+                {plan.nearbyPlacesCount ?? 0} nearby places retrieved
+              </p>
             </div>
 
-          </motion.section>
-        )}
+            {/* Daily itinerary */}
+            <div className="space-y-5">
+              {(plan.days || []).map((day, index) => (
+                <article
+                  key={`${day.day || index}-${day.title || "day"}`}
+                  className="overflow-hidden rounded-2xl border border-white/10 bg-black/20"
+                >
+                  <div className="border-b border-white/10 p-5 sm:p-6">
+                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
+                      Day {day.day || index + 1}
+                    </p>
+                    <h3 className="mt-2 text-xl font-bold text-white">
+                      {day.title || `Day ${index + 1}`}
+                    </h3>
+                    {day.description && (
+                      <p className="mt-2 text-sm leading-6 text-white/50">
+                        {day.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="divide-y divide-white/10">
+                    {(day.stops || []).map((stop, stopIndex) => (
+                      <div
+                        key={`${stop.title || "stop"}-${stopIndex}`}
+                        className="grid gap-3 p-5 sm:grid-cols-[110px_1fr] sm:p-6"
+                      >
+                        <div>
+                          <p className="text-sm font-bold text-fuchsia-300">
+                            {stop.time || "Time flexible"}
+                          </p>
+                          {stop.duration && (
+                            <p className="mt-1 text-xs text-white/35">
+                              {stop.duration}
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="font-semibold text-white">
+                              {stop.title}
+                            </h4>
+                            {stop.category && (
+                              <span className="rounded-full border border-white/10 px-2 py-1 text-[10px] capitalize text-white/45">
+                                {stop.category}
+                              </span>
+                            )}
+                            {stop.crowdLevel && (
+                              <span className="rounded-full bg-cyan-400/10 px-2 py-1 text-[10px] capitalize text-cyan-200">
+                                {stop.crowdLevel} crowd
+                              </span>
+                            )}
+                          </div>
+                          {stop.notes && (
+                            <p className="mt-2 text-sm leading-6 text-white/50">
+                              {stop.notes}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {(!day.stops || day.stops.length === 0) && (
+                      <p className="p-5 text-sm text-white/40">
+                        No individual stops were returned for this day.
+                      </p>
+                    )}
+                  </div>
+
+                  {day.travelNotes && (
+                    <div className="border-t border-white/10 bg-white/[0.03] p-5">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                        Travel notes
+                      </p>
+                      <p className="mt-2 text-sm leading-6 text-white/50">
+                        {day.travelNotes}
+                      </p>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+
+            {/* AI-generated budget estimate */}
+            {plan.budgetEstimate && (
+              <section className="mt-8 rounded-2xl border border-fuchsia-400/20 bg-fuchsia-400/[0.05] p-5 sm:p-6">
+                <div className="mb-5">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-fuchsia-300">
+                    AI trip cost estimate
+                  </p>
+
+                  <h3 className="mt-2 text-2xl font-black">
+                    {formatBudgetValue(
+                      plan.budgetEstimate.total,
+                      plan.budgetEstimate.currency
+                    )}
+                  </h3>
+
+                  <p className="mt-1 text-xs text-white/40">
+                    Typical total for {plan.preferences?.travellers || travellers} traveller(s)
+                    {" · "}
+                    {plan.preferences?.days || days} day(s)
+                  </p>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {budgetItems.map(([label, key]) => (
+                    <div
+                      key={key}
+                      className="rounded-xl border border-white/10 bg-black/20 p-4"
+                    >
+                      <p className="text-xs text-white/40">
+                        {label}
+                      </p>
+
+                      <p className="mt-2 font-semibold text-white">
+                        {formatBudgetValue(
+                          plan.budgetEstimate.breakdown?.[key],
+                          plan.budgetEstimate.currency
+                        )}
+                      </p>
+                    </div>
+                  ))}
+
+                  <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.06] p-4">
+                    <p className="text-xs text-cyan-200/70">
+                      Daily estimate
+                    </p>
+
+                    <p className="mt-2 font-semibold text-cyan-100">
+                      {formatBudgetValue(
+                        plan.budgetEstimate.daily,
+                        plan.budgetEstimate.currency
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+                    <p className="text-xs text-white/40">
+                      Per person · total trip
+                    </p>
+
+                    <p className="mt-2 font-semibold text-white">
+                      {formatBudgetValue(
+                        plan.budgetEstimate.perPerson,
+                        plan.budgetEstimate.currency
+                      )}
+                    </p>
+                  </div>
+                </div>
+
+                {Array.isArray(plan.budgetEstimate.assumptions) &&
+                  plan.budgetEstimate.assumptions.length > 0 && (
+                    <div className="mt-5">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-fuchsia-300">
+                        Budget assumptions
+                      </p>
+
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-white/50">
+                        {plan.budgetEstimate.assumptions.map(
+                          (item, index) => (
+                            <li key={index}>{item}</li>
+                          )
+                        )}
+                      </ul>
+                    </div>
+                  )}
+
+                <p className="mt-4 text-xs text-white/40">
+                  AI-generated indicative estimate, not a live quotation.
+                  Confidence: {plan.budgetEstimate.confidence || "not specified"}.
+                </p>
+              </section>
+            )}
+
+            {/* AI travel tips and planning decisions */}
+            <div className="mt-8 grid gap-5 md:grid-cols-2">
+              {Array.isArray(plan.travelTips) && plan.travelTips.length > 0 && (
+                <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                  <h3 className="font-bold text-white">Travel tips</h3>
+                  <ul className="mt-4 space-y-3">
+                    {plan.travelTips.map((tip, index) => (
+                      <li key={index} className="flex gap-3 text-sm leading-6 text-white/55">
+                        <Check size={16} className="mt-1 shrink-0 text-cyan-300" />
+                        {tip}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {Array.isArray(plan.rulesApplied) && plan.rulesApplied.length > 0 && (
+                <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                  <h3 className="font-bold text-white">Why this plan works</h3>
+                  <ul className="mt-4 space-y-3">
+                    {plan.rulesApplied.map((rule, index) => (
+                      <li key={index} className="flex gap-3 text-sm leading-6 text-white/55">
+                        <Sparkles size={15} className="mt-1 shrink-0 text-fuchsia-300" />
+                        {rule}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          </div>
+        </motion.section>
+      )}
 
     </main>
   );
