@@ -21,6 +21,31 @@ import PlannerDestinationSearch from "../../PlannerDestinationSearch";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
+// Get today's date in local YYYY-MM-DD format.
+const getTodayDate = () => {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+// Format the selected travel date for display.
+const formatTravelDate = (date) => {
+  if (!date) return "Not selected";
+
+  return new Date(`${date}T00:00:00`).toLocaleDateString(
+    "en-IN",
+    {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }
+  );
+};
+
 const interests = [
   {
     id: "culture",
@@ -125,6 +150,9 @@ export default function MillenialPlan() {
 
   const [days, setDays] = useState(3);
 
+  // NEW: Travel start date
+  const [startDate, setStartDate] = useState(getTodayDate);
+
   const [budget, setBudget] =
     useState("comfortable");
 
@@ -151,8 +179,8 @@ export default function MillenialPlan() {
     setSelectedInterests((current) =>
       current.includes(id)
         ? current.filter(
-            (item) => item !== id
-          )
+          (item) => item !== id
+        )
         : [...current, id]
     );
 
@@ -165,6 +193,15 @@ export default function MillenialPlan() {
     selectedDestination
   ) => {
     setDestination(selectedDestination);
+
+    setGenerated(false);
+    setPlan(null);
+    setError("");
+  };
+
+  // NEW: Handle travel date selection.
+  const handleDateChange = (event) => {
+    setStartDate(event.target.value);
 
     setGenerated(false);
     setPlan(null);
@@ -202,6 +239,23 @@ export default function MillenialPlan() {
       return;
     }
 
+    // NEW: Validate travel date.
+    if (!startDate) {
+      setError(
+        "Please select your travel start date."
+      );
+
+      return;
+    }
+
+    if (startDate < getTodayDate()) {
+      setError(
+        "Your travel start date cannot be in the past."
+      );
+
+      return;
+    }
+
     try {
       setLoading(true);
 
@@ -220,6 +274,9 @@ export default function MillenialPlan() {
               destination._id,
 
             days: Number(days),
+
+            // NEW: Send travel date to backend.
+            startDate,
 
             budget,
 
@@ -240,14 +297,14 @@ export default function MillenialPlan() {
       if (!response.ok) {
         throw new Error(
           data.message ||
-            "Unable to generate travel plan."
+          "Unable to generate travel plan."
         );
       }
 
       if (!data.success) {
         throw new Error(
           data.message ||
-            "Unable to generate travel plan."
+          "Unable to generate travel plan."
         );
       }
 
@@ -280,7 +337,7 @@ export default function MillenialPlan() {
 
       setError(
         error.message ||
-          "Something went wrong while generating your plan."
+        "Something went wrong while generating your plan."
       );
     } finally {
       setLoading(false);
@@ -394,6 +451,35 @@ export default function MillenialPlan() {
 
               </div>
 
+              {/* NEW: TRAVEL START DATE */}
+              <div className="border-b border-[#d8d0c2] p-6 sm:p-8">
+
+                <label
+                  htmlFor="millenial-start-date"
+                  className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#817a6c]"
+                >
+
+                  <CalendarDays size={13} />
+
+                  When does your journey begin?
+
+                </label>
+
+                <input
+                  id="millenial-start-date"
+                  type="date"
+                  value={startDate}
+                  min={getTodayDate()}
+                  onChange={handleDateChange}
+                  className="w-full border border-[#d5cdbf] bg-[#f4f0e8] px-4 py-3 text-sm text-[#344139] outline-none transition focus:border-[#9b8754] [color-scheme:light]"
+                />
+
+                <p className="mt-2 text-[11px] leading-5 text-[#8a8d87]">
+                  Select the date you plan to begin your journey.
+                </p>
+
+              </div>
+
               {/* Error */}
               {error && (
                 <div className="border-b border-[#d8d0c2] bg-[#f5e9e5] px-6 py-4 text-xs text-[#8a5548] sm:px-8">
@@ -428,11 +514,10 @@ export default function MillenialPlan() {
                             setGenerated(false);
                             setPlan(null);
                           }}
-                          className={`border px-5 py-3 text-xs transition-all ${
-                            active
+                          className={`border px-5 py-3 text-xs transition-all ${active
                               ? "border-[#8f7a4b] bg-[#e9e3d5] text-[#344139]"
                               : "border-[#d5cdbf] text-[#777c74] hover:bg-[#f1ede4]"
-                          }`}
+                            }`}
                         >
                           {value}{" "}
                           {value === 1
@@ -481,15 +566,13 @@ export default function MillenialPlan() {
                             setGenerated(false);
                             setPlan(null);
                           }}
-                          className={`border-b border-[#d5cdbf] px-4 py-4 text-left transition sm:border-b-0 ${
-                            index !== 0
+                          className={`border-b border-[#d5cdbf] px-4 py-4 text-left transition sm:border-b-0 ${index !== 0
                               ? "sm:border-l"
                               : ""
-                          } ${
-                            active
+                            } ${active
                               ? "bg-[#e9e3d5]"
                               : "hover:bg-[#f4f0e8]"
-                          }`}
+                            }`}
                         >
 
                           <p className="font-serif text-base text-[#344139]">
@@ -617,11 +700,10 @@ export default function MillenialPlan() {
                               interest.id
                             )
                           }
-                          className={`relative flex min-h-28 flex-col justify-between border-b border-r border-[#d5cdbf] p-4 text-left transition ${
-                            active
+                          className={`relative flex min-h-28 flex-col justify-between border-b border-r border-[#d5cdbf] p-4 text-left transition ${active
                               ? "bg-[#e9e3d5]"
                               : "hover:bg-[#f4f0e8]"
-                          }`}
+                            }`}
                         >
 
                           {active && (
@@ -704,11 +786,10 @@ export default function MillenialPlan() {
                           setGenerated(false);
                           setPlan(null);
                         }}
-                        className={`w-full border p-5 text-left transition ${
-                          active
+                        className={`w-full border p-5 text-left transition ${active
                             ? "border-[#9b8754] bg-[#f5f1e8]"
                             : "border-[#d0c7b7] bg-transparent hover:bg-[#f0ece3]"
-                        }`}
+                          }`}
                       >
 
                         <div className="flex items-start justify-between gap-4">
@@ -747,11 +828,10 @@ export default function MillenialPlan() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className={`group flex w-full items-center justify-center gap-3 bg-[#344139] px-6 py-5 text-xs font-semibold uppercase tracking-[0.15em] text-[#f5f1e8] transition ${
-                    loading
+                  className={`group flex w-full items-center justify-center gap-3 bg-[#344139] px-6 py-5 text-xs font-semibold uppercase tracking-[0.15em] text-[#f5f1e8] transition ${loading
                       ? "cursor-not-allowed opacity-60"
                       : "hover:bg-[#46564b]"
-                  }`}
+                    }`}
                 >
 
                   {loading ? (
@@ -819,6 +899,8 @@ export default function MillenialPlan() {
               </p>
 
               <p className="mt-3 text-xs text-[#81867f]">
+                Starts: {formatTravelDate(plan.preferences?.startDate || startDate)}
+                {" · "}
                 {plan.preferences?.travellers} traveller(s)
                 {" · "}
                 {plan.preferences?.travelStyle}
