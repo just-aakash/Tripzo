@@ -150,7 +150,7 @@ export default function MillenialPlan() {
 
   const [days, setDays] = useState(3);
 
-  // NEW: Travel start date
+  // Travel start date
   const [startDate, setStartDate] = useState(getTodayDate);
 
   const [budget, setBudget] =
@@ -199,7 +199,7 @@ export default function MillenialPlan() {
     setError("");
   };
 
-  // NEW: Handle travel date selection.
+  // Handle travel date selection.
   const handleDateChange = (event) => {
     setStartDate(event.target.value);
 
@@ -239,7 +239,7 @@ export default function MillenialPlan() {
       return;
     }
 
-    // NEW: Validate travel date.
+    // Validate travel date.
     if (!startDate) {
       setError(
         "Please select your travel start date."
@@ -275,7 +275,7 @@ export default function MillenialPlan() {
 
             days: Number(days),
 
-            // NEW: Send travel date to backend.
+            // Send travel date to backend.
             startDate,
 
             budget,
@@ -451,7 +451,7 @@ export default function MillenialPlan() {
 
               </div>
 
-              {/* NEW: TRAVEL START DATE */}
+              {/* Travel start date */}
               <div className="border-b border-[#d8d0c2] p-6 sm:p-8">
 
                 <label
@@ -919,12 +919,24 @@ export default function MillenialPlan() {
                   className="border border-[#d8d0c2] bg-[#faf8f2]"
                 >
                   <div className="border-b border-[#d8d0c2] p-6">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8f7a4b]">
-                      Day {day.day || index + 1}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8f7a4b]">
+                        Day {day.day || index + 1}
+                      </p>
+
+                      {day.date && (
+                        <span className="inline-flex items-center gap-2 border border-[#d8d0c2] bg-[#f1ede4] px-3 py-1.5 text-[10px] font-medium tracking-wide text-[#81745d]">
+                          <CalendarDays size={12} />
+                          {formatTravelDate(day.date)}
+                          {day.dayOfWeek && ` · ${day.dayOfWeek}`}
+                        </span>
+                      )}
+                    </div>
+
                     <h3 className="mt-2 font-serif text-2xl text-[#344139]">
                       {day.title || `Day ${index + 1}`}
                     </h3>
+
                     {day.description && (
                       <p className="mt-2 max-w-3xl text-sm leading-7 text-[#71776f]">
                         {day.description}

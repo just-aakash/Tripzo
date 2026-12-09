@@ -92,12 +92,95 @@ const prepareCurrentWeather = (weather) => {
 };
 
 // ==========================================
+// HELPER: GENERATE TRAVEL DATE SCHEDULE
+// ==========================================
+
+const buildTravelDateSchedule = (
+  startDate,
+  numberOfDays
+) => {
+  if (
+    typeof startDate !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(startDate)
+  ) {
+    return [];
+  }
+
+  const [year, month, day] = startDate
+    .split("-")
+    .map(Number);
+
+  const firstDate = new Date(
+    Date.UTC(year, month - 1, day)
+  );
+
+  if (
+    firstDate.getUTCFullYear() !== year ||
+    firstDate.getUTCMonth() !== month - 1 ||
+    firstDate.getUTCDate() !== day
+  ) {
+    return [];
+  }
+
+  const schedule = [];
+
+  for (let index = 0; index < numberOfDays; index++) {
+    const currentDate = new Date(firstDate);
+
+    currentDate.setUTCDate(
+      firstDate.getUTCDate() + index
+    );
+
+    schedule.push(
+      currentDate.toISOString().split("T")[0]
+    );
+  }
+
+  return schedule;
+};
+
+// ==========================================
+// HELPER: MATCH FORECAST WITH TRAVEL DATES
+// ==========================================
+
+const prepareTravelDateForecast = (
+  forecast,
+  travelDates
+) => {
+  return travelDates.map((date) => {
+    const matchingForecast = forecast.find(
+      (item) => item.date === date
+    );
+
+    if (!matchingForecast) {
+      return {
+        date,
+        available: false,
+        weather: null,
+        message:
+          "Weather forecast is not available for this travel date.",
+      };
+    }
+
+    return {
+      date,
+      available: true,
+      weather: matchingForecast,
+      message:
+        "Weather forecast is available for this travel date.",
+    };
+  });
+};
+
+// ==========================================
 // MAIN: GET DESTINATION INTELLIGENCE
 // ==========================================
 
 const getDestinationIntelligence = async ({
   destination,
   nearbyPlaces = [],
+  startDate,
+  days = 1,
 }) => {
   const latitude = Number(destination.latitude);
   const longitude = Number(destination.longitude);
@@ -106,11 +189,33 @@ const getDestinationIntelligence = async ({
     Number.isFinite(latitude) &&
     Number.isFinite(longitude);
 
+  const numberOfDays = Number(days);
+
+  const travelDates = buildTravelDateSchedule(
+    startDate,
+    Number.isInteger(numberOfDays) &&
+      numberOfDays > 0
+      ? numberOfDays
+      : 1
+  );
+
   const intelligence = {
+    travelDate: startDate || null,
+
+    travelDates,
+
     weather: {
       available: false,
       current: null,
       forecast: [],
+      tripForecast: [],
+      forecastCoverage: {
+        available: false,
+        availableFrom: null,
+        availableUntil: null,
+        requestedDates: travelDates,
+        unavailableDates: travelDates,
+      },
     },
 
     crowd: {
@@ -158,6 +263,52 @@ const getDestinationIntelligence = async ({
     if (forecastWeather.status === "fulfilled") {
       intelligence.weather.forecast =
         prepareForecast(forecastWeather.value);
+
+      // Match available weather forecast with
+      // the dates selected by the user.
+
+      intelligence.weather.tripForecast =
+        prepareTravelDateForecast(
+          intelligence.weather.forecast,
+          travelDates
+        );
+
+      const availableForecastDates =
+        intelligence.weather.forecast.map(
+          (item) => item.date
+        );
+
+      const unavailableDates =
+        intelligence.weather.tripForecast
+          .filter((item) => !item.available)
+          .map((item) => item.date);
+
+      intelligence.weather.forecastCoverage = {
+        available:
+          availableForecastDates.length > 0,
+
+        availableFrom:
+          availableForecastDates.length > 0
+            ? availableForecastDates[0]
+            : null,
+
+        availableUntil:
+          availableForecastDates.length > 0
+            ? availableForecastDates[
+                availableForecastDates.length - 1
+              ]
+            : null,
+
+        requestedDates: travelDates,
+
+        unavailableDates,
+      };
+
+      if (unavailableDates.length > 0) {
+        intelligence.warnings.push(
+          "Weather forecasts are not available for all selected travel dates. Unavailable dates will not be assigned invented weather conditions."
+        );
+      }
     } else {
       intelligence.warnings.push(
         "Weather forecast information is unavailable."
@@ -167,6 +318,15 @@ const getDestinationIntelligence = async ({
         "Weather forecast intelligence error:",
         forecastWeather.reason?.message
       );
+
+      intelligence.weather.tripForecast =
+        travelDates.map((date) => ({
+          date,
+          available: false,
+          weather: null,
+          message:
+            "Weather forecast could not be retrieved for this date.",
+        }));
     }
 
     intelligence.weather.available = Boolean(
@@ -185,12 +345,14 @@ const getDestinationIntelligence = async ({
 
   try {
     const crowdData = await getCrowdEstimation(
-      destination._id.toString()
+      destination._id.toString(),
+      startDate
     );
 
     intelligence.crowd = {
       available: true,
       data: {
+        requestedDate: startDate || null,
         currentCrowd: crowdData.currentCrowd,
         hourlyCrowd: crowdData.hourlyCrowd,
         bestVisitingSlots: crowdData.bestVisitingSlots,
