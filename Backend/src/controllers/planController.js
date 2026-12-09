@@ -13,10 +13,68 @@ const {
   getDestinationIntelligence,
 } = require("../services/travelIntelligenceService");
 
+// ---------------------------------------
+// Helper: Get today's date in YYYY-MM-DD
+// ---------------------------------------
+
+const getTodayDate = () => {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+// ---------------------------------------
+// Helper: Validate date format and value
+// ---------------------------------------
+
+const isValidTravelDate = (date) => {
+  if (typeof date !== "string") {
+    return false;
+  }
+
+  // Check YYYY-MM-DD format
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return false;
+  }
+
+  // Check whether the date actually exists
+  const parsedDate = new Date(`${date}T00:00:00`);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return false;
+  }
+
+  const year = parsedDate.getFullYear();
+  const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
+  const day = String(parsedDate.getDate()).padStart(2, "0");
+
+  const normalizedDate = `${year}-${month}-${day}`;
+
+  if (normalizedDate !== date) {
+    return false;
+  }
+
+  // Prevent past travel dates
+  if (date < getTodayDate()) {
+    return false;
+  }
+
+  return true;
+};
+
+// ---------------------------------------
+// MAIN: GENERATE TRAVEL PLAN
+// ---------------------------------------
+
 const generatePlan = async (req, res) => {
   try {
     const {
       destinationId,
+      startDate,
       days,
       budget,
       travellers,
@@ -33,6 +91,7 @@ const generatePlan = async (req, res) => {
 
     if (
       !destinationId ||
+      !isValidTravelDate(startDate) ||
       !Number.isInteger(numberOfDays) ||
       numberOfDays < 1 ||
       numberOfDays > 14 ||
@@ -73,12 +132,15 @@ const generatePlan = async (req, res) => {
       : [];
 
     const preferences = {
+      startDate,
       days: numberOfDays,
       budget,
       travellers: numberOfTravellers,
       travelStyle,
       interests: selectedInterests,
     };
+
+    console.log("Travel preferences:", preferences);
 
     // ---------------------------------------
     // 4. Fetch nearby places
@@ -161,11 +223,21 @@ const generatePlan = async (req, res) => {
         await getDestinationIntelligence({
           destination,
           nearbyPlaces,
+          startDate,
+          days: numberOfDays,
         });
 
       console.log("Destination intelligence collected:", {
+        startDate,
+
+        travelDates:
+          destinationIntelligence.travelDates,
+
         weatherAvailable:
           destinationIntelligence.weather.available,
+
+        forecastCoverage:
+          destinationIntelligence.weather.forecastCoverage,
 
         crowdAvailable:
           destinationIntelligence.crowd.available,
@@ -193,10 +265,22 @@ const generatePlan = async (req, res) => {
       );
 
       destinationIntelligence = {
+        travelDate: startDate,
+
+        travelDates: [],
+
         weather: {
           available: false,
           current: null,
           forecast: [],
+          tripForecast: [],
+          forecastCoverage: {
+            available: false,
+            availableFrom: null,
+            availableUntil: null,
+            requestedDates: [],
+            unavailableDates: [],
+          },
         },
 
         crowd: {
@@ -238,7 +322,7 @@ const generatePlan = async (req, res) => {
 
       nearbyPlaces: aiNearbyPlaces,
 
-      // New: weather, crowd and nearby essentials
+      // Weather, crowd and nearby essentials
       intelligence: destinationIntelligence,
     });
 
@@ -278,7 +362,7 @@ const generatePlan = async (req, res) => {
         ? aiItinerary.rulesApplied
         : [],
 
-      // New: availability information for the frontend
+      // Availability information for the frontend
       intelligenceStatus: {
         weather: destinationIntelligence.weather.available,
         crowd: destinationIntelligence.crowd.available,
@@ -286,6 +370,9 @@ const generatePlan = async (req, res) => {
           destinationIntelligence.nearbyPlaces.totalCount,
         warnings: destinationIntelligence.warnings,
       },
+
+      // Full destination intelligence
+      intelligence: destinationIntelligence,
 
       nearbyPlacesCount: nearbyPlaces.length,
 

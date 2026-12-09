@@ -940,9 +940,23 @@ export default function GenZPlan() {
                   className="overflow-hidden rounded-2xl border border-white/10 bg-black/20"
                 >
                   <div className="border-b border-white/10 p-5 sm:p-6">
-                    <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
-                      Day {day.day || index + 1}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
+                        Day {day.day || index + 1}
+                      </p>
+
+                      {day.date && (
+                        <span className="rounded-full border border-fuchsia-400/20 bg-fuchsia-400/10 px-3 py-1 text-xs font-medium text-fuchsia-200">
+                          <CalendarDays
+                            size={12}
+                            className="mr-1 inline"
+                          />
+                          {formatTravelDate(day.date)}
+                          {day.dayOfWeek && ` · ${day.dayOfWeek}`}
+                        </span>
+                      )}
+                    </div>
+
                     <h3 className="mt-2 text-xl font-bold text-white">
                       {day.title || `Day ${index + 1}`}
                     </h3>
