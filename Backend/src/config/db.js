@@ -1,17 +1,34 @@
 const mongoose = require("mongoose");
 
 const connectDB = async () => {
-  const mongoUri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/tripzo";
   try {
+    const mongoUri = process.env.MONGO_URI;
+
+    if (!mongoUri) {
+      throw new Error(
+        "MONGO_URI is missing from the backend .env file."
+      );
+    }
+
     await mongoose.connect(mongoUri, {
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 10000,
     });
 
+    console.log("=================================");
     console.log("MongoDB connected successfully");
+    console.log("Database:", mongoose.connection.name);
+    console.log("Host:", mongoose.connection.host);
+    console.log("=================================");
+
+    return true;
+
   } catch (error) {
-    console.error("MongoDB connection failed:");
+    console.error("=================================");
+    console.error("MongoDB connection failed!");
     console.error(error.message);
-    console.error(`Note: Make sure MongoDB is running on ${mongoUri}`);
+    console.error("=================================");
+
+    throw error;
   }
 };
 
