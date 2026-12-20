@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
@@ -32,6 +33,18 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: ["dynamic", "classic"],
       default: "dynamic",
+    },
+
+    // Password Reset Fields
+
+    passwordResetToken: {
+      type: String,
+      default: undefined,
+    },
+
+    passwordResetExpires: {
+      type: Date,
+      default: undefined,
     },
   },
 
