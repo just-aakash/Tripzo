@@ -1,7 +1,8 @@
+
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 
 import { useAuth } from "../../../context/AuthContext";
 import { useTheme } from "../../../context/ThemeContext";
@@ -10,7 +11,7 @@ export default function GenZLogin() {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
-const { setTheme } = useTheme();
+  const { setTheme } = useTheme();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -53,12 +54,12 @@ const { setTheme } = useTheme();
       }
 
       login(data.token, data.user);
+
       if (data.user.experienceMode === "dynamic") {
         setTheme("genz");
       } else if (data.user.experienceMode === "classic") {
         setTheme("millennial");
       }
-
 
       navigate(
         location.state?.from || "/dashboard",
@@ -91,6 +92,7 @@ const { setTheme } = useTheme();
 
       {/* Ambient lights */}
       <div className="pointer-events-none absolute -left-32 top-20 h-96 w-96 rounded-full bg-fuchsia-500/20 blur-[140px]" />
+
       <div className="pointer-events-none absolute -right-20 bottom-10 h-96 w-96 rounded-full bg-violet-500/20 blur-[140px]" />
 
       <div className="relative z-10 mx-auto grid min-h-screen max-w-7xl items-center gap-16 px-6 py-28 lg:grid-cols-[1fr_480px]">
@@ -197,6 +199,16 @@ const { setTheme } = useTheme();
                 placeholder="••••••••"
                 className="w-full rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3.5 text-sm text-white outline-none transition-all placeholder:text-white/20 focus:border-violet-400/50 focus:bg-white/[0.09]"
               />
+
+              {/* FORGOT PASSWORD */}
+              <div className="mt-3 flex justify-end">
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-medium text-fuchsia-300/80 transition-all hover:text-fuchsia-200 hover:underline hover:underline-offset-4"
+                >
+                  Forgot Password?
+                </Link>
+              </div>
             </div>
 
             <button

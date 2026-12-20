@@ -1,3 +1,4 @@
+
 import {
   BrowserRouter,
   Routes,
@@ -13,16 +14,19 @@ import Destination from "./pages/Destination";
 import Dashboard from "./pages/Dashboard";
 import Plan from "./pages/Plan";
 
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
+
 import PageTransition from "./components/PageTransition";
 import ScrollToTop from "./components/ScrollToTop";
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicOnlyRoute from "./components/PublicOnlyRoute";
 
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
+
 import Preloader from "./components/Preloader";
 
 function AnimatedRoutes() {
@@ -37,8 +41,6 @@ function AnimatedRoutes() {
           location={location}
           key={location.pathname}
         >
-
-          {/* HOME */}
           <Route
             path="/"
             element={
@@ -48,7 +50,6 @@ function AnimatedRoutes() {
             }
           />
 
-          {/* DASHBOARD */}
           <Route
             path="/dashboard"
             element={
@@ -60,7 +61,6 @@ function AnimatedRoutes() {
             }
           />
 
-          {/* EXPLORE */}
           <Route
             path="/explore"
             element={
@@ -71,7 +71,7 @@ function AnimatedRoutes() {
               </ProtectedRoute>
             }
           />
-          {/* PLAN */}
+
           <Route
             path="/plan"
             element={
@@ -83,7 +83,6 @@ function AnimatedRoutes() {
             }
           />
 
-          {/* DESTINATION */}
           <Route
             path="/destination/:name"
             element={
@@ -95,7 +94,6 @@ function AnimatedRoutes() {
             }
           />
 
-          {/* LOGIN */}
           <Route
             path="/login"
             element={
@@ -107,13 +105,34 @@ function AnimatedRoutes() {
             }
           />
 
-          {/* REGISTER */}
           <Route
             path="/register"
             element={
               <PublicOnlyRoute>
                 <PageTransition>
                   <Register />
+                </PageTransition>
+              </PublicOnlyRoute>
+            }
+          />
+
+          <Route
+            path="/forgot-password"
+            element={
+              <PublicOnlyRoute>
+                <PageTransition>
+                  <ForgotPassword />
+                </PageTransition>
+              </PublicOnlyRoute>
+            }
+          />
+
+          <Route
+            path="/reset-password/:token"
+            element={
+              <PublicOnlyRoute>
+                <PageTransition>
+                  <ResetPassword />
                 </PageTransition>
               </PublicOnlyRoute>
             }
@@ -130,6 +149,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <Preloader />
+
         <BrowserRouter>
           <AnimatedRoutes />
         </BrowserRouter>

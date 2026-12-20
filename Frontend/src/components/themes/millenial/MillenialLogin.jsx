@@ -1,7 +1,8 @@
+
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, Link } from "react-router-dom";
 
 import { useAuth } from "../../../context/AuthContext";
 import { useTheme } from "../../../context/ThemeContext";
@@ -53,6 +54,7 @@ export default function MillenialLogin() {
       }
 
       login(data.token, data.user);
+
       if (data.user.experienceMode === "dynamic") {
         setTheme("genz");
       } else if (data.user.experienceMode === "classic") {
@@ -187,6 +189,16 @@ export default function MillenialLogin() {
                   placeholder="Your password"
                   className="w-full border-b border-[#26332c]/20 bg-transparent px-0 py-3 text-sm outline-none transition-colors placeholder:text-[#26332c]/25 focus:border-[#26332c]"
                 />
+
+                {/* FORGOT PASSWORD */}
+                <div className="mt-3 flex justify-end">
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs text-[#8c7757] transition-colors hover:text-[#26332c] hover:underline hover:underline-offset-4"
+                  >
+                    Forgot Password?
+                  </Link>
+                </div>
               </div>
 
               <button
